@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Pensum Interactivo Gestión Economía</title>
+    <link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor Académico UCV - Economía</title>
+<style>
+  :root {
+    --teoria: #ffcc00; --metodos: #b19cd9; --sociales: #77b300;
+    --instrumentales: #99ccff; --grado: #a64dff; --bg-card: #ffffff;
+    --ucv-red: #c0392b;
+  }
+
+  body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; color: #000; }
+
+  header {
+    text-align: center; background: white; padding: 20px; border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 25px; border: 2px solid #000;
+  }
+
+  /* Estilos de la Barra de Progreso */
+  .progress-container {
+    width: 100%; max-width: 600px; margin: 15px auto; background: #e0e0e0;
+    border-radius: 20px; height: 25px; border: 2px solid #000; overflow: hidden; position: relative;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60);
+    width: 0%; transition: width 0.5s ease-in-out;
+  }
+  .progress-text {
+    position: absolute; width: 100%; text-align: center; top: 2px;
+    font-weight: bold; font-size: 0.85rem; color: #000;
+  }
+
+  .stats-container { display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; margin-top: 10px; }
+  .stat-box { background: #000; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: bold; }
+  .promedio-destacado { background: var(--ucv-red); border: 2px solid #000; }
+
+  .pensum-container { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 30px; }
+  .semester { background: #dee2e6; border-radius: 12px; padding: 15px; min-width: 340px; flex-shrink: 0; border: 1px solid #adb5bd; }
+  
+  .semester h3 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 5px; margin-top: 0; }
+
+  .subject { 
+    background: var(--bg-card); padding: 15px; margin: 12px 0; border-radius: 8px; 
+    border: 2px solid #000; border-left: 10px solid #ccc; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .subject[data-dept="teoria"] { border-left-color: var(--teoria); }
+  .subject[data-dept="metodos"] { border-left-color: var(--metodos); }
+  .subject[data-dept="sociales"] { border-left-color: var(--sociales); }
+  .subject[data-dept="instrumentales"] { border-left-color: var(--instrumentales); }
+  .subject[data-dept="grado"] { border-left-color: var(--grado); }
+
+  .subject-name { font-weight: 800; font-size: 0.9rem; min-height: 35px; }
+  .status-select { width: 100%; padding: 5px; border-radius: 4px; border: 1px solid #000; font-weight: bold; cursor: pointer; }
+
+  .historial-notas { background: #f8f9fa; border: 1px dashed #000; padding: 8px; border-radius: 5px; margin-top: 5px; }
+  .nota-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .nota-fila label { font-size: 0.7rem; font-weight: bold; width: 75px; flex-shrink: 0; }
+  .nota-input { width: 45px; border: 1px solid #000; text-align: center; font-weight: bold; border-radius: 3px; padding: 2px; }
+
+  .badge-aprobado { font-size: 0.55rem; background: #28a745; color: white; padding: 3px 8px; border-radius: 5px; font-weight: 900; text-transform: uppercase; }
+
+  .btn-remove { background: #dc3545; color: white; border: none; border-radius: 3px; width: 20px; height: 20px; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; margin-left: auto; }
+
+  .btn-historial { background: #000; color: #fff; border: none; padding: 8px 10px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; margin-top: 8px; width: 100%; font-weight: bold; }
+
+  .subject-footer { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: bold; margin-top: 5px; }
+  .uc-tag { background: #000; color: #fff; padding: 2px 6px; border-radius: 4px; }
+
+  .is-aprobado { background-color: #d4edda !important; }
+  .is-cursando { background-color: #fff3cd !important; }
+  .is-locked { opacity: 0.5; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 style="margin:0; font-size: 1.4rem;">Expediente Académico UCV - Economía</h1>
+  
+  <div class="progress-container">
+    <div class="progress-bar" id="progress-bar"></div>
+    <div class="progress-text" id="progress-text">Progreso de Carrera: 0%</div>
+  </div>
+
+  <div class="stats-container">
+    <div class="stat-box">UC APROBADAS: <span id="total-uc">0</span> / 143</div>
+    <div class="stat-box promedio-destacado">PROMEDIO HISTÓRICO: <span id="promedio-val">0.00</span></div>
+  </div>
+  <p style="font-size: 0.7rem; margin-top: 10px; color: #666;">* Los datos se guardan automáticamente en este navegador.</p>
+</header>
+
+<div class="pensum-container" id="pensum"></div>
+
+<script>
+  const TOTAL_CARRERA_UC = 143;
+  const subjects = [
+    { id: '3111', name: 'Principios de Economía I', sem: 1, uc: 5, dept: 'teoria', pre: [] },
+    { id: '3411', name: 'Matemática I', sem: 1, uc: 4, dept: 'metodos', pre: [] },
+    { id: '3311', name: 'Introducción al Estudio de la Sociedad', sem: 1, uc: 3, dept: 'sociales', pre: [] },
+    { id: '3331', name: 'Epistemología de la Ciencia Económica', sem: 1, uc: 3, dept: 'sociales', pre: [] },
+    { id: '3112', name: 'Principios de Economía II', sem: 2, uc: 5, dept: 'teoria', pre: ['3111'] },
+    { id: '3412', name: 'Matemática II', sem: 2, uc: 4, dept: 'metodos', pre: ['3411'] },
+    { id: '3321', name: 'Historia Económica I', sem: 2, uc: 4, dept: 'sociales', pre: ['3311'] },
+    { id: '3251', name: 'Contabilidad General', sem: 2, uc: 3, dept: 'instrumentales', pre: ['3111'] },
+    { id: '3121', name: 'Microeconomía I', sem: 3, uc: 4, dept: 'teoria', pre: ['3112', '3412'] },
+    { id: '3413', name: 'Matemática III', sem: 3, uc: 4, dept: 'metodos', pre: ['3412'] },
+    { id: '3322', name: 'Hist. Económica de Venezuela', sem: 3, uc: 4, dept: 'sociales', pre: ['3321'] },
+    { id: '3211', name: 'Contabilidad Social I', sem: 3, uc: 3, dept: 'instrumentales', pre: ['3251'] },
+    { id: '3122', name: 'Microeconomía II', sem: 4, uc: 4, dept: 'teoria', pre: ['3121'] },
+    { id: '3414', name: 'Matemática IV', sem: 4, uc: 4, dept: 'metodos', pre: ['3413'] },
+    { id: '3421', name: 'Estadística I', sem: 4, uc: 4, dept: 'metodos', pre: ['3412'] },
+    { id: '3131', name: 'Macroeconomía I', sem: 4, uc: 4, dept: 'teoria', pre: ['3112', '3413'] },
+    { id: '3123', name: 'Microeconomía III', sem: 5, uc: 4, dept: 'teoria', pre: ['3122'] },
+    { id: '3141', name: 'Economía Internacional I', sem: 5, uc: 4, dept: 'teoria', pre: ['3122', '3131'] },
+    { id: '3422', name: 'Estadística II', sem: 5, uc: 4, dept: 'metodos', pre: ['3421'] },
+    { id: '3132', name: 'Macroeconomía II', sem: 5, uc: 4, dept: 'teoria', pre: ['3131'] },
+    { id: '3142', name: 'Economía Internacional II', sem: 6, uc: 4, dept: 'teoria', pre: ['3141'] },
+    { id: '3221', name: 'Matemática Financiera', sem: 6, uc: 3, dept: 'instrumentales', pre: ['3413'] },
+    { id: '3423', name: 'Econometría I', sem: 6, uc: 4, dept: 'metodos', pre: ['3414', '3422'] },
+    { id: '3231', name: 'Metodología Inv.', sem: 6, uc: 3, dept: 'instrumentales', pre: ['3331'] },
+    { id: '3151', name: 'Teorías Crecimiento', sem: 7, uc: 4, dept: 'teoria', pre: ['3132'] },
+    { id: '3222', name: 'Finanzas', sem: 7, uc: 3, dept: 'instrumentales', pre: ['3221'] },
+    { id: '3424', name: 'Econometría II', sem: 7, uc: 4, dept: 'metodos', pre: ['3423'] },
+    { id: '3312', name: 'Estado y Economía', sem: 7, uc: 3, dept: 'sociales', pre: ['3322'] },
+    { id: '3152', name: 'Teorías Desarrollo', sem: 8, uc: 4, dept: 'teoria', pre: ['3151'] },
+    { id: '3241', name: 'Política Económica I', sem: 8, uc: 4, dept: 'instrumentales', pre: ['3132', '3142'] },
+    { id: '3161', name: 'Econ. Política Clásica', sem: 8, uc: 4, dept: 'teoria', pre: ['3123', '3132'] },
+    { id: '3501', name: 'Trabajo de Grado I', sem: 8, uc: 3, dept: 'grado', pre: ['3231'] },
+    { id: '3313', name: 'Prob. Sociales', sem: 9, uc: 4, dept: 'sociales', pre: ['3312'] },
+    { id: '3242', name: 'Política Económica II', sem: 9, uc: 4, dept: 'instrumentales', pre: ['3241'] },
+    { id: '3162', name: 'Crítica Econ. Política', sem: 9, uc: 4, dept: 'teoria', pre: ['3161'] },
+    { id: '3243', name: 'Economía Petrolera', sem: 10, uc: 4, dept: 'instrumentales', pre: ['3242'] },
+    { id: '3163', name: 'Marxista Contemp.', sem: 10, uc: 3, dept: 'teoria', pre: ['3162'] },
+    { id: '3502', name: 'Trabajo de Grado II', sem: 10, uc: 3, dept: 'grado', pre: ['3501'] }
+  ];
+
+  // CARGAR DATOS GUARDADOS O INICIAR VACÍO
+  let states = JSON.parse(localStorage.getItem('ucv_states')) || {}; 
+  let gradesHist = JSON.parse(localStorage.getItem('ucv_grades')) || {}; 
+
+  function saveData() {
+    localStorage.setItem('ucv_states', JSON.stringify(states));
+    localStorage.setItem('ucv_grades', JSON.stringify(gradesHist));
+  }
+
+  function render() {
+    const container = document.getElementById('pensum');
+    container.innerHTML = '';
+    let ucAprobadas = 0;
+    let sumaPonderadaGlobal = 0;
+    let totalUCInscritas = 0;
+
+    for (let i = 1; i <= 10; i++) {
+      const semDiv = document.createElement('div');
+      semDiv.className = 'semester';
+      semDiv.innerHTML = `<h3>Semestre ${i}</h3>`;
+      
+      subjects.filter(s => s.sem === i).forEach(s => {
+        const status = states[s.id] || 'pendiente';
+        const notas = gradesHist[s.id] || [0]; 
+        const canTake = s.pre.every(p => states[p] === 'aprobado');
+        
+        if (status === 'aprobado') {
+          ucAprobadas += s.uc;
+          notas.forEach(n => {
+            sumaPonderadaGlobal += (parseFloat(n) * s.uc);
+            totalUCInscritas += s.uc;
+          });
+        }
+
+        const subDiv = document.createElement('div');
+        subDiv.className = `subject ${canTake ? '' : 'is-locked'} ${status === 'aprobado' ? 'is-aprobado' : status === 'cursando' ? 'is-cursando' : ''}`;
+        subDiv.setAttribute('data-dept', s.dept);
+        
+        let notasHTML = notas.map((n, idx) => `
+          <div class="nota-fila">
+            <label>Intento ${idx + 1}:</label>
+            <input type="number" class="nota-input" min="0" max="20" value="${n}" 
+                   onchange="updateNota('${s.id}', ${idx}, this.value)" ${status !== 'aprobado' ? 'disabled' : ''}>
+            ${n >= 10 ? '<span class="badge-aprobado">APROBADA</span>' : ''}
+            ${notas.length > 1 ? `<button class="btn-remove" title="Eliminar" onclick="eliminarIntento('${s.id}', ${idx})">✕</button>` : ''}
+          </div>
+        `).join('');
+
+        subDiv.innerHTML = `
+          <div class="subject-name">${s.name}</div>
+          <select class="status-select" onchange="updateState('${s.id}', this.value)">
+            <option value="pendiente" ${status === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+            <option value="cursando" ${status === 'cursando' ? 'selected' : ''}>Cursando</option>
+            <option value="aprobado" ${status === 'aprobado' ? 'selected' : ''}>Aprobada</option>
+          </select>
+          <div class="historial-notas">
+            ${notasHTML}
+            ${status === 'aprobado' ? `<button class="btn-historial" onclick="agregarIntento('${s.id}')">+ Añadir intento</button>` : ''}
+          </div>
+          <div class="subject-footer">
+            <span>Cód: ${s.id}</span>
+            <span class="uc-tag">${s.uc} UC</span>
+          </div>
+        `;
+        semDiv.appendChild(subDiv);
+      });
+      container.appendChild(semDiv);
+    }
+
+    // Actualizar Stats y Barra de Progreso
+    const porcentaje = ((ucAprobadas / TOTAL_CARRERA_UC) * 100).toFixed(1);
+    document.getElementById('total-uc').innerText = ucAprobadas;
+    document.getElementById('promedio-val').innerText = totalUCInscritas > 0 ? (sumaPonderadaGlobal / totalUCInscritas).toFixed(2) : "0.00";
+    document.getElementById('progress-bar').style.width = porcentaje + "%";
+    document.getElementById('progress-text').innerText = `Progreso de Carrera: ${porcentaje}%`;
+    
+    saveData();
+  }
+
+  function updateState(id, val) {
+    states[id] = val;
+    if (val === 'aprobado' && (!gradesHist[id] || gradesHist[id].length === 0)) {
+        gradesHist[id] = [0];
+    }
+    render();
+  }
+
+  function updateNota(id, idx, val) {
+    let n = parseFloat(val);
+    if (n > 20) n = 20; if (n < 0) n = 0;
+    gradesHist[id][idx] = n || 0;
+    render();
+  }
+
+  function agregarIntento(id) {
+    if (!gradesHist[id]) gradesHist[id] = [];
+    gradesHist[id].push(0);
+    render();
+  }
+
+  function eliminarIntento(id, idx) {
+    if (gradesHist[id] && gradesHist[id].length > 1) {
+      gradesHist[id].splice(idx, 1);
+      render();
+    }
+  }
+
+  render();
+</script>
+</body>
+</html>
+    <script  src="./script.js"></script>
+
+  </body>
+  
+</html>
